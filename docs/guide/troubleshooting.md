@@ -6,7 +6,7 @@ We endeavour to make the DrumScript package as warning-free and seemless to use 
 
 This page lists known warnings and errors from **packages that DrumScript depends on**, which you may encounter. The list exists to differentiate between DrumScript issues and dep-related issues outside of our control. Items are grouped by whether they originate from DrumScript itself or from a third-party dependency.
 
-> **See [CHANGELOG.md](../changelog.md)** list future or ongoing fixes/resolutions for these dependency-related issues
+> **See {doc}`CHANGELOG.md </changelog>`** list future or ongoing fixes/resolutions for these dependency-related issues
 
 - [Known dependency issues/warnings](#known-dependency-warnings)
 - [DrumScript warnings](#drumscript-warnings)

@@ -68,7 +68,7 @@ MusicXML is not produced automatically. Export it separately with
 `ds.export_xml()`.
 
 > Per-format flags (`output_midi`, `output_json`, `output_xml`) are planned -
-> see the [CHANGELOG](../changelog.md).
+> see the {doc}`CHANGELOG </changelog>`.
 
 ## Stem Output Format
 

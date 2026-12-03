@@ -5,7 +5,7 @@
 
 Project-wide notices that affect how you use or contribute to DrumScript.
 Smaller, version-specific changes are in the [Release Notes](release_notes/index.md)
-and the [Changelog](changelog.md).
+and the {doc}`Changelog </changelog>`.
 
 ---
 

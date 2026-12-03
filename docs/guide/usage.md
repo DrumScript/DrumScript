@@ -55,7 +55,7 @@ print(f"Files written to: {backing_track['output_directory']}")
 
 > `extract_stems()` writes to a `stems/` folder in your current working directory if `output_dir` is not specified.
 >
-> The verbose dict returns `status`, `drum_stem_path`, `original_file` and `output_directory`. The backing track itself is named `<input>_no_drums.<format>` inside `output_directory` - its path is not yet returned directly. See the [CHANGELOG](../changelog.md) for the planned fix.
+> The verbose dict returns `status`, `drum_stem_path`, `original_file` and `output_directory`. The backing track itself is named `<input>_no_drums.<format>` inside `output_directory` - its path is not yet returned directly. See the {doc}`CHANGELOG </changelog>` for the planned fix.
 
 
 ### 4. Extracting Stems (`--all-stems`)

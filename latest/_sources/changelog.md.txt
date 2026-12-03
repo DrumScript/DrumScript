@@ -1,7 +1,7 @@
 # **Changelog**
 
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:tue-24-november-2026-->
+<!--date_updated:thurs-04-december-2026-->
 
 
 * All notable changes related to the repository and pypi distribution of `DrumScript` will be documented here
@@ -29,6 +29,9 @@
 
 > Items listed below are **currently in development** but **have not been distributed on PyPi**
 
+> ### *Additions*
+* Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.[#380](https://github.com/DrumScript/DrumScript/pull/380) by [@Daniel-X2](https://github.com/Daniel-X2)
+> 
 > ### *Changes*
 
 * Integration test skip guards switched from `shutil.which("demucs")` to `importlib.util.find_spec("demucs")` in `tests/integration/test_stem_splitter_real.py` and `tests/integration/test_transcribe_real.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362) by [@ashenthefox](https://github.com/ashenthefox)). The PATH check stopped matching how DrumScript invokes Demucs when the call moved to `python -m demucs`, so the guards could skip on a machine where the module was importable, or let the tests run on one where it was not.

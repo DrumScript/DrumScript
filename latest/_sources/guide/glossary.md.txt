@@ -9,7 +9,7 @@
 
 > **Python library**
 
-  - [`librosa`]((https://librosa.org/doc/latest/advanced.html)) is a popular open-source Python library for **audio and music analysis**. It is a **powerful toolkit** that helps you **process, analyse**, and understand **sound**.
+  - [`librosa`](https://librosa.org/doc/latest/advanced.html) is a popular open-source Python library for **audio and music analysis**. It is a **powerful toolkit** that helps you **process, analyse**, and understand **sound**.
   - `librosa` provides a wide **range of Python functions** for common tasks in **music information retrieval (MIR)** and **audio processing**, such as:
       - **Loading audio files:** Reading various audio formats (`.wav`, `.MP3`, etc.) into a format Python can easily work with.
       - **Feature extraction:** Converting raw audio into meaningful numerical descriptions (features) that **classification systems can use**, like **MFCCs (Mel-frequency cepstral coefficients)**, **spectral centroid**, **rhythm features**, etc.

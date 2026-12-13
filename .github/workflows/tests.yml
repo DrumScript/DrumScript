@@ -22,6 +22,7 @@ jobs:
 
     - name: Install Linux System Dependencies
       run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends libportaudio2 libsndfile1 ffmpeg
 

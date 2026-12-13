@@ -365,7 +365,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="changelog">
 <h1><strong>Changelog</strong><a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:thurs-04-december-2026-->
+<!--date_updated:sun-13-december-2026-->
 <ul class="simple">
 <li><p>All notable changes related to the repository and pypi distribution of <code class="docutils literal notranslate"><span class="pre">DrumScript</span></code> will be documented here</p></li>
 <li><p>Format follows <strong><a class="reference external" href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a></strong> and <strong><a class="reference external" href="https://semver.org/">Semantic Versioning</a></strong>.</p></li>
@@ -400,6 +400,7 @@ data-aria-dark="Switch to auto color mode">
 </div></blockquote>
 <ul class="simple">
 <li><p>Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/380">#380</a> by <a class="reference external" href="https://github.com/Daniel-X2">&#64;Daniel-X2</a></p></li>
+<li><p>Pull request checks now reject commit messages carrying an AI co-author trailer. A line such as <code class="docutils literal notranslate"><span class="pre">Co-authored-by:</span> <span class="pre">Claude</span> <span class="pre">&lt;noreply&#64;anthropic.com&gt;</span></code> adds that tool to the repository’s contributor list, and GitHub copies those lines into the commit it creates on a squash merge, so they spread. The new step names the offending commit and fails the job, and a matching item has been added to the pull request template. <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/385">385</a> (picked up in <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/381">381</a>)</p></li>
 </ul>
 <blockquote>
 <div><p class="rubric" id="changes"><em>Changes</em></p>
@@ -423,6 +424,7 @@ data-aria-dark="Switch to auto color mode">
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">TestSeparateAudioDemucsErrors</span></code> added to <code class="docutils literal notranslate"><span class="pre">tests/unit/test_stem_splitter_cleanup.py</span></code> (<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/362">#362</a>). Three cases: a missing module gives actionable guidance, an unrelated Demucs failure keeps its exit code and stderr for debugging, and an unstartable interpreter is not misdiagnosed as a missing CLI. Each also asserts the user’s files survived.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tests/unit/test_docs_roadmap_links.py</span></code> added (<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/369">#369</a>). Parametrised over <code class="docutils literal notranslate"><span class="pre">index.md</span></code> and <code class="docutils literal notranslate"><span class="pre">about.md</span></code>, it resolves every markdown <code class="docutils literal notranslate"><span class="pre">[roadmap](...)</span></code> link against its source page and asserts it lands on <code class="docutils literal notranslate"><span class="pre">docs/guide/roadmap.md</span></code>, so this class of broken link cannot return silently.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tests.yml</span></code> now removes the runner’s <code class="docutils literal notranslate"><span class="pre">packages.microsoft.com</span></code> apt source before <code class="docutils literal notranslate"><span class="pre">apt-get</span> <span class="pre">update</span></code>, so a 403 from a repository DrumScript installs nothing from can no longer exit 100 and fail the whole test matrix. <code class="docutils literal notranslate"><span class="pre">fail-fast:</span> <span class="pre">false</span></code> added at the same time, so one matrix job stops cancelling the other four. (<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/385">385</a>)(Picked up in <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/381">381</a>)</p></li>
 </ul>
 <!--* Migration of dependencies to python 3.13-->
 </section>

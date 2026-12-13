@@ -1,7 +1,7 @@
 # **Changelog**
 
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:thurs-04-december-2026-->
+<!--date_updated:sun-13-december-2026-->
 
 
 * All notable changes related to the repository and pypi distribution of `DrumScript` will be documented here
@@ -31,7 +31,7 @@
 
 > ### *Additions*
 * Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.[#380](https://github.com/DrumScript/DrumScript/pull/380) by [@Daniel-X2](https://github.com/Daniel-X2)
-> 
+* Pull request checks now reject commit messages carrying an AI co-author trailer. A line such as `Co-authored-by: Claude <noreply@anthropic.com>` adds that tool to the repository's contributor list, and GitHub copies those lines into the commit it creates on a squash merge, so they spread. The new step names the offending commit and fails the job, and a matching item has been added to the pull request template. [385](https://github.com/DrumScript/DrumScript/pull/385) (picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
 > ### *Changes*
 
 * Integration test skip guards switched from `shutil.which("demucs")` to `importlib.util.find_spec("demucs")` in `tests/integration/test_stem_splitter_real.py` and `tests/integration/test_transcribe_real.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362) by [@ashenthefox](https://github.com/ashenthefox)). The PATH check stopped matching how DrumScript invokes Demucs when the call moved to `python -m demucs`, so the guards could skip on a machine where the module was importable, or let the tests run on one where it was not.
@@ -48,6 +48,7 @@
 
 * `TestSeparateAudioDemucsErrors` added to `tests/unit/test_stem_splitter_cleanup.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362)). Three cases: a missing module gives actionable guidance, an unrelated Demucs failure keeps its exit code and stderr for debugging, and an unstartable interpreter is not misdiagnosed as a missing CLI. Each also asserts the user's files survived.
 * `tests/unit/test_docs_roadmap_links.py` added ([#369](https://github.com/DrumScript/DrumScript/pull/369)). Parametrised over `index.md` and `about.md`, it resolves every markdown `[roadmap](...)` link against its source page and asserts it lands on `docs/guide/roadmap.md`, so this class of broken link cannot return silently.
+* `tests.yml` now removes the runner's `packages.microsoft.com` apt source before `apt-get update`, so a 403 from a repository DrumScript installs nothing from can no longer exit 100 and fail the whole test matrix. `fail-fast: false` added at the same time, so one matrix job stops cancelling the other four. ([385](https://github.com/DrumScript/DrumScript/pull/385))(Picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
 
 <!--* Migration of dependencies to python 3.13-->
 

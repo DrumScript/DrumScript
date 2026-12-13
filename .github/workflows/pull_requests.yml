@@ -15,6 +15,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Reject AI co-author trailers
+        shell: bash
+        run: |
+          range='${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}'
+          pattern='^[[:space:]]*co-authored-by:.*(claude|anthropic|openai|gpt|chatgpt|copilot|gemini|bard|deepseek|codex|cursor|devin|llama|mistral|qwen|perplexity|grok)'
+          found=0
+          for sha in $(git log --format=%H "$range"); do
+            if git log -1 --format=%B "$sha" | grep -qiE "$pattern"; then
+              echo "::error::$(git log -1 --format='%h %s' "$sha") contains an AI co-author trailer. Remove it and force-push."
+              found=1
+            fi
+          done
+          if [ "$found" -ne 0 ]; then
+            echo "::error::Strip every 'Co-authored-by' line naming an AI tool, then force-push the branch."
+            exit 1
+          fi
+          echo "No AI co-author trailers found."
+
       - name: Remind contributors to update the changelog
         shell: bash
         run: |

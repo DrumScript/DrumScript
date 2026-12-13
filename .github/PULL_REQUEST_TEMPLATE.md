@@ -38,6 +38,10 @@ unsaid, and it is never held against you.
 - [ ] I have added or updated docstrings for any changed public functions.
 - [ ] I have updated `CHANGELOG.md` under `[Unreleased]` for user-facing code, dependency, or build changes (not needed for docs/tests-only changes).
 - [ ] No `.ipynb` files are included in this PR.
+- [ ] No AI co-author trailers in any commit message. Lines such as
+  `Co-authored-by: Claude <noreply@anthropic.com>`, or the same for GPT, Gemini, Copilot,
+  DeepSeek or any other tool, add that tool to this repository's contributor list. CI
+  rejects them. Strip the lines and force-push if you find any.
 
 ## Screenshots / output (if relevant)
 

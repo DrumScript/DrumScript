@@ -7,10 +7,10 @@
 > The current phase is **Alpha** (`v{{version}}`) - the classification model and score generation/ API is out for testing. 
 > The alpha phase began on **1st June 2026 and is ongoing** - no fixed end date. Beta (`0.9.x`) follows once the API stabilises and the classification model is validated against standard ADT benchmarks, with Stable (`1.0.0`) after that.
 
-* **[Release plan](#release-phases)**
+* **[Release plan](#release-plan)**
     - **[Alpha priorities](#alpha-priorities-v030--v090)**
     - **[Beta](#beta-priorities-09x--099)**
-    - **[Stable version (v1.0.0) and beyond](#stable-version-100-and-beyond)**
+    - **[Stable version (v1.0.0) and beyond](#also-planned)**
 * **[How to get involved](#how-to-get-involved)**
 
 ---

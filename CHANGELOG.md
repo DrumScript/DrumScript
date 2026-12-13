@@ -48,7 +48,7 @@
 
 * `TestSeparateAudioDemucsErrors` added to `tests/unit/test_stem_splitter_cleanup.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362)). Three cases: a missing module gives actionable guidance, an unrelated Demucs failure keeps its exit code and stderr for debugging, and an unstartable interpreter is not misdiagnosed as a missing CLI. Each also asserts the user's files survived.
 * `tests/unit/test_docs_roadmap_links.py` added ([#369](https://github.com/DrumScript/DrumScript/pull/369)). Parametrised over `index.md` and `about.md`, it resolves every markdown `[roadmap](...)` link against its source page and asserts it lands on `docs/guide/roadmap.md`, so this class of broken link cannot return silently.
-* `tests.yml` now removes the runner's `packages.microsoft.com` apt source before `apt-get update`, so a 403 from a repository DrumScript installs nothing from can no longer exit 100 and fail the whole test matrix. `fail-fast: false` added at the same time, so one flaky job stops cancelling the other four. ([385](https://github.com/DrumScript/DrumScript/pull/385))(Picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
+* `tests.yml` now removes the runner's `packages.microsoft.com` apt source before `apt-get update`, so a 403 from a repository DrumScript installs nothing from can no longer exit 100 and fail the whole test matrix. `fail-fast: false` added at the same time, so one matrix job stops cancelling the other four. ([385](https://github.com/DrumScript/DrumScript/pull/385))(Picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
 
 <!--* Migration of dependencies to python 3.13-->
 

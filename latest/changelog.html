@@ -365,7 +365,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="changelog">
 <h1><strong>Changelog</strong><a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:sun-13-december-2026-->
+<!--date_updated:mon-14-december-2026-->
 <ul class="simple">
 <li><p>All notable changes related to the repository and pypi distribution of <code class="docutils literal notranslate"><span class="pre">DrumScript</span></code> will be documented here</p></li>
 <li><p>Format follows <strong><a class="reference external" href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a></strong> and <strong><a class="reference external" href="https://semver.org/">Semantic Versioning</a></strong>.</p></li>
@@ -408,6 +408,7 @@ data-aria-dark="Switch to auto color mode">
 <ul class="simple">
 <li><p>Integration test skip guards switched from <code class="docutils literal notranslate"><span class="pre">shutil.which(&quot;demucs&quot;)</span></code> to <code class="docutils literal notranslate"><span class="pre">importlib.util.find_spec(&quot;demucs&quot;)</span></code> in <code class="docutils literal notranslate"><span class="pre">tests/integration/test_stem_splitter_real.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/integration/test_transcribe_real.py</span></code> (<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/362">#362</a> by <a class="reference external" href="https://github.com/ashenthefox">&#64;ashenthefox</a>). The PATH check stopped matching how DrumScript invokes Demucs when the call moved to <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">demucs</span></code>, so the guards could skip on a machine where the module was importable, or let the tests run on one where it was not.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">separate_audio()</span></code> now raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> rather than <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code> when the Python interpreter itself cannot be started (<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/362">#362</a>). This is a rare path, reachable only if <code class="docutils literal notranslate"><span class="pre">sys.executable</span></code> is missing or unrunnable, but any caller catching <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code> around <code class="docutils literal notranslate"><span class="pre">separate_audio()</span></code> will no longer see it. <code class="docutils literal notranslate"><span class="pre">extract_drum_stem()</span></code> still raises <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code> in the same situation, so the two paths currently disagree.</p></li>
+<li><p>Updated the development dependency Ruff from 0.15.22 to 0.17.7 in uv.lock. Lint and formatting checks passed with the new version. <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/386">#386</a></p></li>
 </ul>
 <blockquote>
 <div><p class="rubric" id="fixes"><em>Fixes</em></p>

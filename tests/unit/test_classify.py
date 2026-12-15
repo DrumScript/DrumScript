@@ -6,14 +6,14 @@ What this file covers
 - ``classify_membranophone``: routes physics dict → drum skin labels.
 - ``classify_idiophone``: routes physics dict → cymbal/hat labels.
 - ``classify_event``: top-level wrapper combining the two.
+- ``classify_rudiment_events``: single-beat/rudiment classification, tom
+  distinction, noise-floor gating, lockout windows, and ADSR transient checks.
 
 What this file does NOT cover
 -----------------------------
 - ``extract_features``: requires a real audio array; that's an integration
   test (it uses real librosa STFT/RMS, not pure dict logic).
 - ``get_audio_slice``: trivial array slicing; could add later.
-- ``classify_rudiment_events``: combines audio loading + classification;
-  better tested end-to-end against a known rudiment file.
 
 Testing strategy
 ----------------
@@ -57,12 +57,16 @@ passing against the surviving values. These tests will self-adjust
 because they import the constants by name (whichever value is live).
 """
 
+from unittest.mock import patch
+
+import numpy as np
 import pytest
 
 from drumscript.drum_classifier.classify import (
     classify_event,
     classify_idiophone,
     classify_membranophone,
+    classify_rudiment_events,
 )
 from drumscript.notation_generator.constants import (
     HAT_CLOSED_MAX_DECAY,
@@ -372,3 +376,418 @@ class TestClassifyEvent:
         p = _make_physics()
         result = classify_event(p)
         assert isinstance(result, list)
+
+
+# =============================================================================
+# classify_rudiment_events (Issue #249)
+# =============================================================================
+
+
+def _make_rudiment_audio(
+    hit_specs: list[tuple[float, float] | tuple[float, float, float]],
+    sr: int = 44100,
+    duration_s: float = 2.0,
+) -> np.ndarray:
+    """
+    Build a deterministic waveform with short bursts at each onset timestamp.
+
+    Each entry in ``hit_specs`` is ``(onset_sec, post_amp)`` or
+    ``(onset_sec, post_amp, pre_amp)``. The post-onset burst spans 10 ms so
+    consecutive hits spaced >= 50 ms apart do not bleed into one another's
+    30 ms pre-onset ADSR window.
+    """
+    audio = np.zeros(int(sr * duration_s), dtype=np.float32)
+    burst_len = int(0.010 * sr)
+    pre_len = int(0.015 * sr)
+
+    for spec in hit_specs:
+        onset_sec = spec[0]
+        post_amp = spec[1]
+        pre_amp = spec[2] if len(spec) > 2 else 0.0
+
+        onset_idx = int(onset_sec * sr)
+        if pre_amp > 0.0:
+            pre_start = max(0, onset_idx - pre_len)
+            audio[pre_start:onset_idx] = pre_amp
+        post_end = min(len(audio), onset_idx + burst_len)
+        audio[onset_idx:post_end] = post_amp
+
+    return audio
+
+
+class TestClassifyRudimentEventsToms:
+    """Unit tests for tom, snare, and kick classification in ``classify_rudiment_events``."""
+
+    def test_high_tom_with_short_decay_classifies_correctly(self):
+        """Short-decay high tom (e.g. 129.2 Hz, 0.255 s decay) must classify as high_tom (#249)."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=129.2,
+            decay=0.255,
+            lfer=0.10,
+            hfer=0.10,
+            hfer_5k=0.05,
+            centroid=650.0,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["high_tom"]
+        assert events[0]["time_sec"] == pytest.approx(0.1)
+
+    def test_mid_tom_classifies_within_mid_band(self):
+        """Pure skin hit between TOM_FREQ_LOW_MAX and TOM_FREQ_MID_MAX → mid_tom."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=(TOM_FREQ_LOW_MAX + TOM_FREQ_MID_MAX) / 2,
+            decay=0.35,
+            hfer=0.10,
+            hfer_5k=0.05,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["mid_tom"]
+
+    def test_low_tom_classifies_from_low_pitch(self):
+        """Low-pitched tom below TOM_FREQ_LOW_MAX → low_tom."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=TOM_FREQ_LOW_MAX - 5.0,
+            decay=0.45,
+            lfer=0.20,
+            hfer=0.08,
+            hfer_5k=0.03,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["low_tom"]
+
+    def test_low_tom_classifies_from_long_decay_even_above_low_freq_max(self):
+        """A ~110 Hz floor tom with long ring (decay > 0.75 s) still classifies as low_tom."""
+        # Arrange: 110 Hz sits in the mid-tom band, so only decay > 0.75 routes it to low_tom
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=110.0,
+            decay=0.80,
+            lfer=0.20,
+            hfer=0.08,
+            hfer_5k=0.03,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["low_tom"]
+
+    def test_muffled_low_tom_without_beater_click_not_misclassified_as_kick(self):
+        """Low-freq, high-LFER hit lacking beater click (centroid <= 1000 Hz) → low_tom, not kick."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=85.0,
+            lfer=0.50,
+            decay=0.35,
+            centroid=500.0,  # below 1000 Hz beater-click check
+            hfer=0.08,
+            hfer_5k=0.02,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["low_tom"]
+
+    def test_long_decay_low_hit_with_click_not_misclassified_as_kick(self):
+        """Low-freq, high-LFER hit with centroid > 1000 Hz but decay >= 0.40 s → low_tom, not kick."""
+        # Arrange: ringing floor tom overtone with bright stick attack, too sustained for a kick
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=85.0,
+            lfer=0.50,
+            decay=0.45,  # >= 0.40 s fails kick decay guard
+            centroid=1200.0,
+            hfer=0.08,
+            hfer_5k=0.02,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["low_tom"]
+
+
+class TestClassifyRudimentEventsInstruments:
+    """Unit tests for kick, snare, hi-hat, and cymbal rules in ``classify_rudiment_events``."""
+
+    def test_classifies_punchy_kick_with_beater_click(self):
+        """Low fundamental, high LFER, short decay (< 0.40 s), and click centroid > 1000 Hz → kick."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=80.0,
+            lfer=0.50,
+            decay=0.20,
+            centroid=1400.0,
+            hfer=0.10,
+            hfer_5k=0.05,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == ["kick"]
+
+    @pytest.mark.parametrize(
+        "hfer,expected",
+        [
+            (0.21, "high_tom"),  # punchy tom just below 0.22 snare wire boundary
+            (0.23, "snare"),  # snare wires just above 0.22 boundary
+        ],
+    )
+    def test_snare_vs_tom_hfer_boundary(self, hfer, expected):
+        """Skin hits split at hfer > 0.22: below stays a tom, above is snare."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=180.0,
+            hfer=hfer,
+            hfer_5k=0.10,
+            decay=0.20,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == [expected]
+
+    @pytest.mark.parametrize(
+        "hfer_5k,expected",
+        [
+            (0.19, "high_tom"),  # just below 0.20 metal gate → stays in skin branch
+            (0.21, "hi_hat_closed"),  # just above 0.20 metal gate → enters metal branch
+        ],
+    )
+    def test_metal_vs_skin_hfer_5k_boundary(self, hfer_5k, expected):
+        """Hits split into skin vs. metal at hfer_5k > 0.20."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            peak_freq=180.0,
+            hfer=0.10,
+            hfer_5k=hfer_5k,
+            decay=HAT_CLOSED_MAX_DECAY - 0.05,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == [expected]
+
+    @pytest.mark.parametrize(
+        "decay,centroid,expected",
+        [
+            # classify_rudiment_events currently splits closed/open hat at HAT_CLOSED_MAX_DECAY
+            # and open hat/cymbal at 0.50 s (hardcoded in classify.py rather than HAT_OPEN_MAX_DECAY).
+            (HAT_CLOSED_MAX_DECAY - 0.01, 4000.0, "hi_hat_closed"),
+            (HAT_CLOSED_MAX_DECAY + 0.01, 4000.0, "hi_hat_open"),
+            (0.49, 4000.0, "hi_hat_open"),
+            (0.51, 4500.0, "ride"),
+            (0.80, 6500.0, "crash"),
+        ],
+    )
+    def test_classifies_metal_instruments_by_decay_and_centroid(self, decay, centroid, expected):
+        """Metal hits (hfer_5k > 0.20) split at decay boundaries and ride/crash centroid."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0)], sr=sr)
+        features = _make_physics(
+            hfer_5k=0.35,
+            decay=decay,
+            centroid=centroid,
+        )
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=features):
+            events = classify_rudiment_events(audio, sr, [0.1])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["instruments"] == [expected]
+
+
+class TestClassifyRudimentEventsGating:
+    """Unit tests for noise-floor, lockout, ADSR transient, and volume gates."""
+
+    def test_empty_inputs_return_empty_list(self):
+        """No onsets or empty audio returns an empty list."""
+        sr = 44100
+        assert classify_rudiment_events(np.zeros(sr, dtype=np.float32), sr, []) == []
+        assert classify_rudiment_events(np.array([], dtype=np.float32), sr, [0.1]) == []
+
+    def test_noise_floor_gate_drops_hits_below_10_percent(self):
+        """Hits quieter than 10% of global_max are discarded before feature extraction."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0), (0.5, 0.05)], sr=sr)
+        snare = _make_physics(peak_freq=180.0, hfer=0.35, hfer_5k=0.10)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=snare) as mock_extract:
+            events = classify_rudiment_events(audio, sr, [0.1, 0.5])
+
+        # Assert
+        assert len(events) == 1
+        assert events[0]["time_sec"] == pytest.approx(0.1)
+        mock_extract.assert_called_once()
+
+    def test_skin_volume_gate_keeps_20_percent_ghost_note_and_drops_12_percent_bleed(self):
+        """After a snare hit, a 12% hit (above 10% noise floor, below 15% gate) drops; 20% ghost passes."""
+        # Arrange: 0.12 passes the 10% noise floor gate (mock_extract sees it) but fails > 15% volume gate
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0), (0.3, 0.12), (0.6, 0.20)], sr=sr)
+        snare = _make_physics(peak_freq=180.0, hfer=0.35, hfer_5k=0.10)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=snare):
+            events = classify_rudiment_events(audio, sr, [0.1, 0.3, 0.6])
+
+        # Assert
+        assert [ev["time_sec"] for ev in events] == pytest.approx([0.1, 0.6])
+
+    def test_adsr_transient_check_rejects_sustaining_resonance(self):
+        """A second onset without a +25% jump from pre-onset to post-onset is rejected."""
+        # Arrange: pre-onset amplitude 0.50, post-onset 0.55 (+10%, below +25% threshold)
+        sr = 44100
+        audio = _make_rudiment_audio([(0.1, 1.0), (0.5, 0.55, 0.50)], sr=sr)
+        snare = _make_physics(peak_freq=180.0, hfer=0.35, hfer_5k=0.10)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=snare):
+            events = classify_rudiment_events(audio, sr, [0.1, 0.5])
+
+        # Assert
+        assert [ev["time_sec"] for ev in events] == pytest.approx([0.1])
+
+    @pytest.mark.parametrize(
+        "second_onset,should_keep",
+        [
+            (0.26, False),  # +0.16 s < 0.18 s tom lockout → dropped
+            (0.30, True),  # +0.20 s > 0.18 s tom lockout → kept
+        ],
+    )
+    def test_tom_lockout_boundary_at_180ms(self, second_onset, should_keep):
+        """Hits just inside the 0.18 s tom lockout drop (wobble), just outside pass."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.10, 1.0), (second_onset, 0.80)], sr=sr)
+        high_tom = _make_physics(peak_freq=135.0, decay=0.25, hfer=0.10, hfer_5k=0.05)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=high_tom):
+            events = classify_rudiment_events(audio, sr, [0.10, second_onset])
+
+        # Assert
+        expected = [0.10, second_onset] if should_keep else [0.10]
+        assert [ev["time_sec"] for ev in events] == pytest.approx(expected)
+
+    @pytest.mark.parametrize(
+        "second_onset,should_keep",
+        [
+            (0.23, False),  # +0.13 s < 0.15 s metal lockout → dropped
+            (0.27, True),  # +0.17 s > 0.15 s metal lockout → kept
+        ],
+    )
+    def test_metal_lockout_boundary_at_150ms(self, second_onset, should_keep):
+        """Hits just inside the 0.15 s metal lockout drop, just outside pass."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.10, 1.0), (second_onset, 0.80)], sr=sr)
+        crash = _make_physics(hfer_5k=0.40, decay=0.80, centroid=6500.0)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=crash):
+            events = classify_rudiment_events(audio, sr, [0.10, second_onset])
+
+        # Assert
+        expected = [0.10, second_onset] if should_keep else [0.10]
+        assert [ev["time_sec"] for ev in events] == pytest.approx(expected)
+
+    @pytest.mark.parametrize(
+        "second_onset,should_keep",
+        [
+            (0.17, False),  # +0.07 s < 0.09 s skin lockout → dropped
+            (0.20, True),  # +0.10 s > 0.09 s skin lockout → 150 BPM 16th note kept
+        ],
+    )
+    def test_skin_lockout_allows_16th_notes_at_100ms(self, second_onset, should_keep):
+        """Fast 16th notes (+0.10 s) after a snare/kick pass the 0.09 s lockout; +0.07 s drops."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.10, 1.0), (second_onset, 0.80)], sr=sr)
+        snare = _make_physics(peak_freq=180.0, hfer=0.35, hfer_5k=0.10)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=snare):
+            events = classify_rudiment_events(audio, sr, [0.10, second_onset])
+
+        # Assert
+        expected = [0.10, second_onset] if should_keep else [0.10]
+        assert [ev["time_sec"] for ev in events] == pytest.approx(expected)
+
+    def test_metal_volume_gate_requires_40_percent_after_cymbal(self):
+        """After a metal hit, shimmer at 25% of global_max is rejected (gate is 40%)."""
+        # Arrange
+        sr = 44100
+        audio = _make_rudiment_audio([(0.10, 1.0), (0.40, 0.25), (0.70, 0.50)], sr=sr)
+        crash = _make_physics(hfer_5k=0.40, decay=0.80, centroid=6500.0)
+
+        # Act
+        with patch("drumscript.drum_classifier.classify.extract_features", return_value=crash):
+            events = classify_rudiment_events(audio, sr, [0.10, 0.40, 0.70])
+
+        # Assert
+        assert [ev["time_sec"] for ev in events] == pytest.approx([0.10, 0.70])

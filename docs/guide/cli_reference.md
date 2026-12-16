@@ -29,7 +29,7 @@ python drumscript/main.py <audio_path> [options]     # only from the repo root
 ### **Transcription Options**
 
 * **`--full-song`**: Instructs the pipeline to isolate the drum stem using Demucs before proceeding with transcription.
-* **`--midi-only`**: Exports only a MIDI file from the input audio, without generating sheet music (PDF) or transcription data (JSON). By default, the MIDI file is saved to `outputs/<audio_stem>.mid`. Combine with `--full-song` to isolate the drum stem first, or `--rudiment` to use rudiment classification. The transcription itself is unchanged; only the PDF and JSON writes are skipped.
+* **`--midi-only`**: Exports only a MIDI file from the input audio, without generating sheet music (PDF) or transcription data (JSON). By default, the MIDI file is saved to `outputs/<audio_stem>_transcription.mid`. Combine with `--full-song` to isolate the drum stem first, or `--rudiment` to use rudiment classification. The transcription itself is unchanged; only the PDF and JSON writes are skipped.
 
 **Example:**
 
@@ -37,7 +37,7 @@ python drumscript/main.py <audio_path> [options]     # only from the repo root
 drumscript "drum_loop.wav" --midi-only
 ```
 
-This creates `outputs/drum_loop.mid`.
+This creates `outputs/drum_loop_transcription.mid`.
 
 ### **Stem Separation Options**
 
@@ -52,7 +52,7 @@ This creates `outputs/drum_loop.mid`.
 
 ### **Notation Options**
 
-* **`--ts <signature>`**: Defines the time signature for the generated drum score. Defaults to `4/4`. Use a forward slash (`3/4`, `6/8`) - any other form, including underscores like `3_4`, silently falls back to 4/4.
+* **`--ts <signature>`**: Defines the time signature for the generated drum score. Defaults to `4/4`. Use a forward slash (`3/4`, `6/8`) - any other form, including underscores like `3_4`, prints a warning and falls back to 4/4.
 
 ---
 
@@ -81,10 +81,12 @@ python -m drumscript.audio_processor.tempo_detector <audio_file_path>
 Directly triggers the Demucs-based separation engine.
 
 ```bash
-python -m drumscript.audio_processor.stem_splitter <file> [--drumless] [--mp3] [--all]
+python -m drumscript.audio_processor.stem_splitter <file> [-o <output_dir>] [--drumless] [--mp3] [--all]
 
 ```
 
+* **`-o, --output_dir <output_dir>`**: Sets the directory to save the stems.
+* **`--drumless`**: Generates a mix without drums.
 * **`--mp3`**: Sets the output format to MP3 (standalone version uses `--mp3` instead of `--format mp3`).
 * **`--all`**: Exports all stems.
 

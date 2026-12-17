@@ -57,6 +57,8 @@ passing against the surviving values. These tests will self-adjust
 because they import the constants by name (whichever value is live).
 """
 
+from __future__ import annotations
+
 from unittest.mock import patch
 
 import numpy as np

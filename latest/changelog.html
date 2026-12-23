@@ -365,7 +365,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="changelog">
 <h1><strong>Changelog</strong><a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:mon-14-december-2026-->
+<!--date_updated:weds-23-december-2026-->
 <ul class="simple">
 <li><p>All notable changes related to the repository and pypi distribution of <code class="docutils literal notranslate"><span class="pre">DrumScript</span></code> will be documented here</p></li>
 <li><p>Format follows <strong><a class="reference external" href="https://keepachangelog.com/en/1.0.0/">Keep a Changelog</a></strong> and <strong><a class="reference external" href="https://semver.org/">Semantic Versioning</a></strong>.</p></li>
@@ -401,6 +401,7 @@ data-aria-dark="Switch to auto color mode">
 <ul class="simple">
 <li><p>Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.<a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/380">#380</a> by <a class="reference external" href="https://github.com/Daniel-X2">&#64;Daniel-X2</a></p></li>
 <li><p>Pull request checks now reject commit messages carrying an AI co-author trailer. A line such as <code class="docutils literal notranslate"><span class="pre">Co-authored-by:</span> <span class="pre">Claude</span> <span class="pre">&lt;noreply&#64;anthropic.com&gt;</span></code> adds that tool to the repository’s contributor list, and GitHub copies those lines into the commit it creates on a squash merge, so they spread. The new step names the offending commit and fails the job, and a matching item has been added to the pull request template. <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/385">385</a> (picked up in <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/381">381</a>)</p></li>
+<li><p>Extensive unit tests added for rudiment event classification, covering instrument thresholds, boundary cases, gating, transient checks, and lockout behavior. <a class="reference external" href="https://github.com/DrumScript/DrumScript/pull/390">#390</a> by <a class="reference external" href="https://github.com/ducc13">&#64;ducc13</a></p></li>
 </ul>
 <blockquote>
 <div><p class="rubric" id="changes"><em>Changes</em></p>

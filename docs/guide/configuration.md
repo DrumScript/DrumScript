@@ -96,4 +96,4 @@ drumscript "drum_audio.wav" --ts 6/8
 ```
 
 > Use a forward slash (`3/4`, `6/8`). Any other form - including underscores
-> like `3_4` - silently falls back to 4/4 with no warning.
+> like `3_4` - prints a warning and falls back to 4/4.

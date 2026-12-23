@@ -1,7 +1,7 @@
 # **Changelog**
 
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:mon-14-december-2026-->
+<!--date_updated:weds-23-december-2026-->
 
 
 * All notable changes related to the repository and pypi distribution of `DrumScript` will be documented here
@@ -32,12 +32,14 @@
 > ### *Additions*
 * Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.[#380](https://github.com/DrumScript/DrumScript/pull/380) by [@Daniel-X2](https://github.com/Daniel-X2)
 * Pull request checks now reject commit messages carrying an AI co-author trailer. A line such as `Co-authored-by: Claude <noreply@anthropic.com>` adds that tool to the repository's contributor list, and GitHub copies those lines into the commit it creates on a squash merge, so they spread. The new step names the offending commit and fails the job, and a matching item has been added to the pull request template. [385](https://github.com/DrumScript/DrumScript/pull/385) (picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
+* Extensive unit tests added for rudiment event classification, covering instrument thresholds, boundary cases, gating, transient checks, and lockout behavior. [#390](https://github.com/DrumScript/DrumScript/pull/390) by [@ducc13](https://github.com/ducc13)
   
 
 > ### *Changes*
 * Integration test skip guards switched from `shutil.which("demucs")` to `importlib.util.find_spec("demucs")` in `tests/integration/test_stem_splitter_real.py` and `tests/integration/test_transcribe_real.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362) by [@ashenthefox](https://github.com/ashenthefox)). The PATH check stopped matching how DrumScript invokes Demucs when the call moved to `python -m demucs`, so the guards could skip on a machine where the module was importable, or let the tests run on one where it was not.
 * `separate_audio()` now raises `RuntimeError` rather than `FileNotFoundError` when the Python interpreter itself cannot be started ([#362](https://github.com/DrumScript/DrumScript/pull/362)). This is a rare path, reachable only if `sys.executable` is missing or unrunnable, but any caller catching `FileNotFoundError` around `separate_audio()` will no longer see it. `extract_drum_stem()` still raises `FileNotFoundError` in the same situation, so the two paths currently disagree.
 * Updated the development dependency Ruff from 0.15.22 to 0.17.7 in uv.lock. Lint and formatting checks passed with the new version. [#386](https://github.com/DrumScript/DrumScript/pull/386)
+
 
 > ### *Fixes*
 

@@ -1,7 +1,7 @@
 # **Changelog**
 
 <!--date_added:thurs-28-may-2026-->
-<!--date_updated:mon-14-december-2026-->
+<!--date_updated:weds-23-december-2026-->
 
 
 * All notable changes related to the repository and pypi distribution of `DrumScript` will be documented here
@@ -32,6 +32,7 @@
 > ### *Additions*
 * Backing track directories are now named from the input audio filename instead of the hardcoded test_track_1.[#380](https://github.com/DrumScript/DrumScript/pull/380) by [@Daniel-X2](https://github.com/Daniel-X2)
 * Pull request checks now reject commit messages carrying an AI co-author trailer. A line such as `Co-authored-by: Claude <noreply@anthropic.com>` adds that tool to the repository's contributor list, and GitHub copies those lines into the commit it creates on a squash merge, so they spread. The new step names the offending commit and fails the job, and a matching item has been added to the pull request template. [385](https://github.com/DrumScript/DrumScript/pull/385) (picked up in [381](https://github.com/DrumScript/DrumScript/pull/381))
+* Extensive unit tests added for rudiment event classification, covering instrument thresholds, boundary cases, gating, transient checks, and lockout behavior. [#390](https://github.com/DrumScript/DrumScript/pull/390) by [@ducc13](https://github.com/ducc13)
   
 
 > ### *Changes*
@@ -39,12 +40,15 @@
 * `separate_audio()` now raises `RuntimeError` rather than `FileNotFoundError` when the Python interpreter itself cannot be started ([#362](https://github.com/DrumScript/DrumScript/pull/362)). This is a rare path, reachable only if `sys.executable` is missing or unrunnable, but any caller catching `FileNotFoundError` around `separate_audio()` will no longer see it. `extract_drum_stem()` still raises `FileNotFoundError` in the same situation, so the two paths currently disagree.
 * Updated the development dependency Ruff from 0.15.22 to 0.17.7 in uv.lock. Lint and formatting checks passed with the new version. [#386](https://github.com/DrumScript/DrumScript/pull/386)
 
+
 > ### *Fixes*
 
 * `separate_audio()` now reports a missing Demucs install clearly instead of dumping a raw traceback ([#359](https://github.com/DrumScript/DrumScript/issues/359), [#362](https://github.com/DrumScript/DrumScript/pull/362) by [@ashenthefox](https://github.com/ashenthefox)). Running Demucs as a module means an absent install surfaces as a non-zero exit from `subprocess`, not as `FileNotFoundError`, so the old handler fell through to the generic branch. It now checks stderr for `No module named demucs` and returns the same install guidance `extract_drum_stem()` already gave.
 * Roadmap links repaired in `docs/index.md` and `docs/about.md` ([#354](https://github.com/DrumScript/DrumScript/issues/354), [#369](https://github.com/DrumScript/DrumScript/pull/369) by [@ashenthefox](https://github.com/ashenthefox)). Both read `./docs/guide/roadmap.md`, which resolves to `docs/docs/guide/roadmap.md` from a page already inside `docs/` and 404s on the published site. Corrected to `guide/roadmap.md`.
 * `extract_drum_stem()` now raises `RuntimeError` rather than `FileNotFoundError` when the Python interpreter cannot be started, matching `separate_audio()` ([#373](https://github.com/DrumScript/DrumScript/issues/373)). Both call sites run Demucs as `[sys.executable, "-m", "demucs", ...]`, so a missing Demucs exits non-zero and is handled by the branch above. The only way to reach this handler is an interpreter that will not run, and the old message told users to reinstall DrumScript, which does not fix that. Six assertions in `tests/unit/test_stem_splitter_cleanup.py` updated, and `test_demucs_not_installed` renamed to `test_python_interpreter_cannot_be_started`.
 * Four broken docs links reported by the Sphinx build repaired ([#375](https://github.com/DrumScript/DrumScript/issues/375), [#381](https://github.com/DrumScript/DrumScript/pull/381) by [@noureend](https://github.com/noureend)). `troubleshooting.md` had a link with an empty target, `glossary.md` wrapped the librosa URL in doubled parentheses, and `roadmap.md` linked to two anchors that no heading generates. The changelog links in `announcements.md`, `configuration.md`, `troubleshooting.md` and `usage.md` now use the `{doc}` role: Sphinx follows the `docs/changelog.md` symlink to the root `CHANGELOG.md`, outside the docs source folder, so a Markdown link to it could not be resolved.
+* Corrected CLI documentation for MIDI filenames, invalid --ts warnings, and standalone stem_splitter flags [#392](https://github.com/DrumScript/DrumScript/pull/392) by [@ducc13](https://github.com/ducc13)
+
 
 > ### *Tests*
 

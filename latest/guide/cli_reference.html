@@ -379,13 +379,13 @@ data-aria-dark="Switch to auto color mode">
 <h3><strong>Transcription Options</strong><a class="headerlink" href="#transcription-options" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">--full-song</span></code></strong>: Instructs the pipeline to isolate the drum stem using Demucs before proceeding with transcription.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">--midi-only</span></code></strong>: Exports only a MIDI file from the input audio, without generating sheet music (PDF) or transcription data (JSON). By default, the MIDI file is saved to <code class="docutils literal notranslate"><span class="pre">outputs/&lt;audio_stem&gt;.mid</span></code>. Combine with <code class="docutils literal notranslate"><span class="pre">--full-song</span></code> to isolate the drum stem first, or <code class="docutils literal notranslate"><span class="pre">--rudiment</span></code> to use rudiment classification. The transcription itself is unchanged; only the PDF and JSON writes are skipped.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">--midi-only</span></code></strong>: Exports only a MIDI file from the input audio, without generating sheet music (PDF) or transcription data (JSON). By default, the MIDI file is saved to <code class="docutils literal notranslate"><span class="pre">outputs/&lt;audio_stem&gt;_transcription.mid</span></code>. Combine with <code class="docutils literal notranslate"><span class="pre">--full-song</span></code> to isolate the drum stem first, or <code class="docutils literal notranslate"><span class="pre">--rudiment</span></code> to use rudiment classification. The transcription itself is unchanged; only the PDF and JSON writes are skipped.</p></li>
 </ul>
 <p><strong>Example:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">drumscript<span class="w"> </span><span class="s2">&quot;drum_loop.wav&quot;</span><span class="w"> </span>--midi-only
 </span></pre></div>
 </div>
-<p>This creates <code class="docutils literal notranslate"><span class="pre">outputs/drum_loop.mid</span></code>.</p>
+<p>This creates <code class="docutils literal notranslate"><span class="pre">outputs/drum_loop_transcription.mid</span></code>.</p>
 </section>
 <section id="stem-separation-options">
 <h3><strong>Stem Separation Options</strong><a class="headerlink" href="#stem-separation-options" title="Link to this heading">#</a></h3>
@@ -405,7 +405,7 @@ data-aria-dark="Switch to auto color mode">
 <section id="notation-options">
 <h3><strong>Notation Options</strong><a class="headerlink" href="#notation-options" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">--ts</span> <span class="pre">&lt;signature&gt;</span></code></strong>: Defines the time signature for the generated drum score. Defaults to <code class="docutils literal notranslate"><span class="pre">4/4</span></code>. Use a forward slash (<code class="docutils literal notranslate"><span class="pre">3/4</span></code>, <code class="docutils literal notranslate"><span class="pre">6/8</span></code>) - any other form, including underscores like <code class="docutils literal notranslate"><span class="pre">3_4</span></code>, silently falls back to 4/4.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">--ts</span> <span class="pre">&lt;signature&gt;</span></code></strong>: Defines the time signature for the generated drum score. Defaults to <code class="docutils literal notranslate"><span class="pre">4/4</span></code>. Use a forward slash (<code class="docutils literal notranslate"><span class="pre">3/4</span></code>, <code class="docutils literal notranslate"><span class="pre">6/8</span></code>) - any other form, including underscores like <code class="docutils literal notranslate"><span class="pre">3_4</span></code>, prints a warning and falls back to 4/4.</p></li>
 </ul>
 </section>
 </section>
@@ -430,10 +430,12 @@ data-aria-dark="Switch to auto color mode">
 <section id="stem-splitter-standalone">
 <h3><strong>Stem Splitter (Standalone)</strong><a class="headerlink" href="#stem-splitter-standalone" title="Link to this heading">#</a></h3>
 <p>Directly triggers the Demucs-based separation engine.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>drumscript.audio_processor.stem_splitter<span class="w"> </span>&lt;file&gt;<span class="w"> </span><span class="o">[</span>--drumless<span class="o">]</span><span class="w"> </span><span class="o">[</span>--mp3<span class="o">]</span><span class="w"> </span><span class="o">[</span>--all<span class="o">]</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>drumscript.audio_processor.stem_splitter<span class="w"> </span>&lt;file&gt;<span class="w"> </span><span class="o">[</span>-o<span class="w"> </span>&lt;output_dir&gt;<span class="o">]</span><span class="w"> </span><span class="o">[</span>--drumless<span class="o">]</span><span class="w"> </span><span class="o">[</span>--mp3<span class="o">]</span><span class="w"> </span><span class="o">[</span>--all<span class="o">]</span>
 </span></pre></div>
 </div>
 <ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">-o,</span> <span class="pre">--output_dir</span> <span class="pre">&lt;output_dir&gt;</span></code></strong>: Sets the directory to save the stems.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">--drumless</span></code></strong>: Generates a mix without drums.</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">--mp3</span></code></strong>: Sets the output format to MP3 (standalone version uses <code class="docutils literal notranslate"><span class="pre">--mp3</span></code> instead of <code class="docutils literal notranslate"><span class="pre">--format</span> <span class="pre">mp3</span></code>).</p></li>
 <li><p><strong><code class="docutils literal notranslate"><span class="pre">--all</span></code></strong>: Exports all stems.</p></li>
 </ul>

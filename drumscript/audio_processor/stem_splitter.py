@@ -3,7 +3,7 @@
 """
 This module uses the demucs library () to extract stems from multi-layer audio files. It also contains functionality for re-mixing stems
 to create drumless backing tracks for user export.
-Running: `python3 -m drumscript.audio_processor.stem_splitter path_to_audio_file, <output_path>`
+Running: `python -m drumscript.audio_processor.stem_splitter <input_file> [-o <output_dir>] [--drumless] [--mp3] [--all]`
 It supports generating 'drumless' tracks, isolating specific instruments, and format conversion on demand.
 """
 
@@ -114,9 +114,8 @@ def separate_audio(
     audio_path: str, output_format: str = "wav", drumless: bool = False, mute: list = None, all_stems: bool = False, output_dir: str = None
 ) -> dict:
     """
-    Separates a full audio track using Demucs and processes the outputs based on user-input args (optional)
+    Separates a full audio track using Demucs and processes the outputs based on user-input args (optional).
 
-    Args:
     :param audio_path: Path to the source audio.
     :type audio_path: str
     :param output_format: 'wav' or 'mp3', defaults to 'wav'.
@@ -127,9 +126,10 @@ def separate_audio(
     :type mute: list, optional
     :param all_stems: If True, saves all individual raw stems.
     :type all_stems: bool, optional
-    :param output_dir: Destination folder. Defaults to CWD/separated_stems, unless specified by user
+    :param output_dir: Base destination folder. Defaults to the current working directory (outputs are placed in a ``<input_stem>/`` subfolder).
     :type output_dir: str, optional
-    :return: Dictionary of paths to generated files (e.g., ``{'drums': path, 'mix': path}``).
+    :return: Dictionary of paths to generated files (e.g., ``{'drums': path}`` by default,
+        or ``{'mix': path, 'drums_stem': path}`` with ``drumless=True``).
     :rtype: dict
     """
     input_path = Path(audio_path)
@@ -212,7 +212,7 @@ def separate_audio(
     print(f"Demucs raw separation finished in {((time.monotonic() - start_time) / 60):.2f} minutes.")
 
     # 3. Locate Raw Stems
-    # Demucs structure: output_dir / model_name / song_name / {stem}.flac
+    # Demucs structure: temp_demucs_dir / model_name / song_name / {stem}.wav
     raw_stem_dir = temp_demucs_dir / DEMUCS_MODEL / input_path.stem
 
     available_stems = ["drums", "bass", "other", "vocals"]
@@ -343,11 +343,13 @@ def _cleanup_demucs_output(output_root: str, audio_path: str) -> None:
 def extract_drum_stem(audio_path: str, output_dir: str = None) -> str:
     """
     Legacy wrapper for the transcription pipeline.
-    Separates a full audio track using the Demucs command-line tool
+    Separates a full audio track using Demucs (``python -m demucs``)
     and returns the file path to the isolated drum stem.
 
     :param audio_path: The file path to the user's full song.
     :type audio_path: str
+    :param output_dir: Base directory for Demucs output. Defaults to the current working directory.
+    :type output_dir: str, optional
     :return: The file path to the extracted 'drums.wav' stem.
     :rtype: str
     """
@@ -500,6 +502,7 @@ def extract_drum_stem(audio_path: str, output_dir: str = None) -> str:
 # ===============================================================================================
 def mix_stems(stems_dict, stems_to_mix, output_path, fmt="wav"):
     """
+    Combine selected audio stems into a single mix and write it to disk.
 
     Uses soundfile + numpy so the WAV output path is ffmpeg-free. MP3 output
     still passes through pydub/ffmpeg via the _write_audio helper.
@@ -508,10 +511,12 @@ def mix_stems(stems_dict, stems_to_mix, output_path, fmt="wav"):
     :type stems_dict: dict
     :param stems_to_mix: List of stem names to combine.
     :type stems_to_mix: list
-    :param output_path: Destination path, if provided by user, otherwise assumes cwd
-    :type output_path: Path
-    :param fmt: Output format ('wav' or 'mp3').
-    :type fmt: str
+    :param output_path: Destination path for the mixed audio file.
+    :type output_path: Path or str
+    :param fmt: Output format ('wav' or 'mp3'). Defaults to 'wav'.
+    :type fmt: str, optional
+    :return: The output path written to disk.
+    :rtype: Path or str
     """
     first_stem_path = stems_dict[stems_to_mix[0]]
     mixed, sample_rate = _read_stem_as_array(first_stem_path)

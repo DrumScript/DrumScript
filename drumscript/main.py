@@ -24,7 +24,7 @@ def main(
     is_rudiment: bool = False,
     midi_only: bool = False,
 ):
-    # .wav format as default, unless --mp3 input specified as an arg in user command
+    # .wav format as default, unless --format mp3 is specified in the CLI command
 
     """
     Main orchestration function for DrumScript.

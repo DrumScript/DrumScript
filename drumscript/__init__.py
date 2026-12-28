@@ -124,7 +124,7 @@ def extract_stems(
 
     :param audio_path: Path to the input audio file.
     :type audio_path: str
-    :param output_dir: Directory to save the output files. Defaults to current working directory.
+    :param output_dir: Base directory to save the output files. Defaults to ``./stems`` in the current working directory.
     :type output_dir: str, optional
     :param output_format: Export format, 'wav' or 'mp3'. Defaults to 'wav'.
     :type output_format: str, optional
@@ -134,8 +134,8 @@ def extract_stems(
     :type mute: list, optional
     :param all_stems: If True, exports all separated stems individually.
     :type all_stems: bool, optional
-    :param verbose: If True, returns a detailed dictionary of all output paths instead
-        of just the drum stem path.
+    :param verbose: If True, returns a summary dictionary (``status``, ``drum_stem_path``,
+        ``original_file``, ``output_directory``) instead of just the drum stem path.
     :type verbose: bool, optional
     :param full: **Deprecated** since v0.1.6, will be removed in v1.0.0. Use ``verbose``
         instead. Passing ``full=True`` still works but emits a ``DeprecationWarning``.
@@ -168,7 +168,7 @@ def extract_stems(
            # full=True, # LEGACY CODE FROM V0.1.5 (--full flag replaced with deprecation shim, in place of --verbose)
            verbose=True
        )
-       print(f"Backing track saved to: {results['mix']}")
+       print(f"Files saved to: {results['output_directory']}")
     """
     verbose = _resolve_verbose_flag(full, verbose, "extract_stems")
 

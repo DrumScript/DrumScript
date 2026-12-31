@@ -36,6 +36,7 @@
   
 
 > ### *Changes*
+* `docs/development/contributor_guidance.md` is now a symlink to `CONTRIBUTING.md`, so there is a single contributor guide to maintain. The content that was only in the summary version has been merged into it. ([#315](https://github.com/DrumScript/DrumScript/issues/315))
 * Integration test skip guards switched from `shutil.which("demucs")` to `importlib.util.find_spec("demucs")` in `tests/integration/test_stem_splitter_real.py` and `tests/integration/test_transcribe_real.py` ([#362](https://github.com/DrumScript/DrumScript/pull/362) by [@ashenthefox](https://github.com/ashenthefox)). The PATH check stopped matching how DrumScript invokes Demucs when the call moved to `python -m demucs`, so the guards could skip on a machine where the module was importable, or let the tests run on one where it was not.
 * `separate_audio()` now raises `RuntimeError` rather than `FileNotFoundError` when the Python interpreter itself cannot be started ([#362](https://github.com/DrumScript/DrumScript/pull/362)). This is a rare path, reachable only if `sys.executable` is missing or unrunnable, but any caller catching `FileNotFoundError` around `separate_audio()` will no longer see it. `extract_drum_stem()` still raises `FileNotFoundError` in the same situation, so the two paths currently disagree.
 * Updated the development dependency Ruff from 0.15.22 to 0.17.7 in uv.lock. Lint and formatting checks passed with the new version. [#386](https://github.com/DrumScript/DrumScript/pull/386)
